@@ -15,9 +15,6 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Environment :: Console",
     "Framework :: Jupyter",
-    "Framework :: Jupyter :: JupyterLab :: 4",
-    "Framework :: Jupyter :: JupyterLab :: Extensions",
-    "Framework :: Jupyter :: JupyterLab :: Extensions :: Prebuilt",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Topic :: Text Processing :: Markup",
@@ -125,57 +122,6 @@ path = "src/jupytext/version.py"
 # path prefixes
 # [tool.hatch.build]
 # sources = ["src", "jupyterlab"]
-
-# Following config is related to JupyterLab extension
-[tool.hatch.build.targets.sdist]
-artifacts = ["jupyterlab/jupyterlab_jupytext/labextension"]
-
-[tool.hatch.build.targets.wheel]
-packages = ["src/jupytext", "src/jupytext_config", "jupyterlab/jupyterlab_jupytext"]
-
-[tool.hatch.build.targets.wheel.shared-data]
-"jupyterlab/jupyter-config" = "etc/jupyter"
-"jupyterlab/jupyterlab_jupytext/labextension" = "share/jupyter/labextensions/jupyterlab-jupytext"
-
-[tool.hatch.build.hooks.jupyter-builder]
-enable-by-default = false
-# We enable this hook by setting env var HATCH_BUILD_HOOKS_ENABLE=true
-# So `pip install .` will **not** build JupyterLab related
-# extension. To install the extension, it is required to run
-# `HATCH_BUILD_HOOKS_ENABLE=true pip install .`
-# Runtime dependency for this build hook
-# We need jupyter-builder as build time depdendency to get jlpm (wrapper around yarn)
-# UPDATE 20260118: Based on https://github.com/jupyterlab/hatch-jupyter-builder/issues/146
-# we moved all the dependencies to build system dependencies
-# We use npm_builder to build the jupyterlab extension
-build-function = "hatch_jupyter_builder.npm_builder"
-# Hatch will mark this hook as success upon creation of following files
-# in the build_dir
-ensured-targets = [
-    "jupyterlab/jupyterlab_jupytext/labextension/static/style.js",
-    "jupyterlab/jupyterlab_jupytext/labextension/package.json",
-]
-# If these files already exists in build_dir (after first build),
-# hatch will skip build step. If there are changes in src/ of
-# the extension, build will be triggered even if the build assets exist
-skip-if-exists = ["jupyterlab/jupyterlab_jupytext/labextension/static/style.js"]
-
-[tool.hatch.build.hooks.jupyter-builder.build-kwargs]
-# Root directory where build should be done
-path = "jupyterlab"
-# Build command that is defined in package.json
-build_cmd = "build:prod"
-# We use jlpm, which is wrapper around yarn to build transpiled assets
-npm = ["jlpm"]
-
-[tool.hatch.build.hooks.jupyter-builder.editable-build-kwargs]
-path = "jupyterlab"
-build_cmd = "build"
-npm = ["jlpm"]
-# hatch-jupyter-builder hook will check the mtime of source_dir and
-# compare it with build_dir to decide if build is necessary or not
-source_dir = "jupyterlab/packages"
-build_dir = "jupyterlab/jupyterlab_jupytext/labextension"
 
 [tool.check-wheel-contents]
 ignore = ["W002"]
@@ -288,13 +234,11 @@ platforms = ["linux-64", "osx-64", "osx-arm64", "win-64"]
 # python-dateutil constraint is considered before PyPI dependencies are solved.
 boto3 = "*"
 python = "3.13.13.*" # One test involving Black fails on the CI
-jupyterlab = ">=4.6.1,<5"
 nbformat = ">=5.1.2"
 pre-commit = ">=4.3"
 nodejs = ">=22.12"
 hatch = "*"
 pip = "*"
-jupyter-builder = ">=1.1.0,<2"
 
 [tool.pixi.feature.docs.dependencies]
 sphinx = "*"
@@ -310,16 +254,6 @@ pandoc = ">=3.0,!=3.10"  # Pandoc 3.10 can truncate the format version (#1545)
 # The Collaboration load tests use the server component directly.
 jupyter-server-ydoc = ">=3.0.2,<4"
 
-# Dedicated environment for building the JupyterLab extension.
-[tool.pixi.feature.build.dependencies]
-python = "3.13.*"
-nodejs = ">=22.12"
-jupyterlab = ">=4.6.1,<5"
-jupyter-builder = ">=1.1.0,<2"
-
-[tool.pixi.feature.build.tasks]
-build-labextension = { cmd = "jlpm install && jlpm run build:prod", cwd = "jupyterlab" }
-
 # Quarto is only available on linux-64, osx-64, and osx-arm64
 [tool.pixi.feature.quarto.dependencies]
 quarto = ">=1.9.38,<2"
@@ -327,7 +261,6 @@ quarto = ">=1.9.38,<2"
 [tool.pixi.environments]
 default = { features = ["dev"], solve-group = "default" }
 docs = { features = ["docs"], solve-group = "default" }
-build = { features = ["build"] }
 # Quarto pins Pandoc, so resolve it separately from the default environment.
 quarto = { features = ["dev", "quarto"] }
 
